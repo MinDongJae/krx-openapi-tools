@@ -1,5 +1,12 @@
 # KRX OpenAPI Tools
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE) ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg) ![Runtime dependencies: none](https://img.shields.io/badge/runtime%20deps-none-lightgrey.svg)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="static/readme/krx-openapi-tools-map-dark.svg">
+  <img alt="Architecture map: public spec to contract builder to contracts.json, which feeds validation, normalization and the fetch client" src="static/readme/krx-openapi-tools-map-light.svg">
+</picture>
+
 Source-linked contracts, validation, and a small Python client for KRX daily equity data. Supports KOSPI, KOSDAQ, and KONEX. Python 3.10+; no runtime dependencies.
 
 The tool helps preserve instrument identifiers, interpret missing numeric values, detect response changes, and attach source metadata before data enters a notebook, pipeline, or AI application.
@@ -15,6 +22,20 @@ krx-openapi validate --market kospi examples/synthetic-kospi.json --date 2026-01
 ```
 
 The fixture is synthetic, not a historical market observation. Invalid responses exit with status 1. Malformed files, arguments, and transport failures exit with status 2.
+
+Example output (synthetic fixture, no key needed; abridged):
+
+```text
+$ krx-openapi validate --market kospi examples/synthetic-kospi.json --date 2026-01-02 --normalized
+{
+  "valid": true,
+  "market": "kospi",
+  "row_count": 1,
+  "issues": [],
+  "normalized": [{ "BAS_DD": "2026-01-02", "ISU_CD": "0043Y0", "ACC_TRDVAL": null, "MKTCAP": "9007199254740993", ... }]
+}
+```
+
 
 ## What it checks
 
