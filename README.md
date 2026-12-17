@@ -7,6 +7,8 @@
   <img alt="Architecture map: public spec to contract builder to contracts.json, which feeds validation, normalization and the fetch client" src="static/readme/krx-openapi-tools-map-light.svg">
 </picture>
 
+[Open interactive diagram](https://mindongjae.github.io/krx-openapi-tools/)
+
 Source-linked contracts, validation, and a small Python client for KRX daily equity data. Supports KOSPI, KOSDAQ, and KONEX. Python 3.10+; no runtime dependencies.
 
 The tool helps preserve instrument identifiers, interpret missing numeric values, detect response changes, and attach source metadata before data enters a notebook, pipeline, or AI application.

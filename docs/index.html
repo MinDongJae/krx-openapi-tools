@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>krx-openapi-tools · interactive architecture map</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      color-scheme: light;
+      --color-paper: #f5f5f5;
+      --color-paper-2: #ececec;
+      --color-card: #ffffff;
+      --color-ink: #2d3142;
+      --color-muted: #4f5d75;
+      --color-rule-solid: #bfc0c0;
+      --color-accent: #bf4520;
+      --color-link: #1d6a7a;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    @media screen {
+      :root:has(#map-theme option[value="dark"]:checked) {
+        color-scheme: dark;
+        --color-paper: #2d3142;
+        --color-paper-2: #393e53;
+        --color-card: #393e53;
+        --color-ink: #f5f5f5;
+        --color-muted: #bfc0c0;
+        --color-rule-solid: rgba(191,192,192,0.25);
+        --color-accent: #f08a59;
+        --color-link: #6fb7c4;
+      }
+    }
+    .page-heading { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:.5rem 1.5rem; }
+    .theme-picker { gap:.5rem; padding-right:0; }
+    select { color:var(--color-ink); background:var(--color-card); border:1px solid var(--color-muted); border-radius:2px; padding:.4rem; font:inherit; }
+    body { margin: 0; background: var(--color-paper); color: var(--color-ink); font: 1rem/1.55 var(--font-sans); }
+    main { max-width: 80rem; margin: auto; padding: clamp(1rem, 3.75vw, 4rem); }
+    .eyebrow { margin: 0 0 .5rem; font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); }
+    h1, h2 { margin: 0; line-height: 1.1; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; }
+    h2 { margin: 2.5rem 0 .75rem; font-size: 1.35rem; letter-spacing: -.025em; }
+    .intro { max-width: 60ch; margin: .75rem 0 2rem; color: var(--color-muted); }
+    .map { background: var(--color-paper-2); border: 1px solid var(--color-rule-solid); border-radius: 2px; overflow: hidden; }
+    .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; justify-content: space-between; padding: .8rem 1.2rem; border-bottom: 1px solid var(--color-rule-solid); }
+    [hidden] { display: none !important; }
+    fieldset { margin: 0; padding: 0; min-width: 0; border: 0; }
+    legend { color: var(--color-muted); font: .7rem/1.5 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+    label { display: inline-flex; align-items: center; gap: .4rem; padding-right: .8rem; min-height: 2rem; cursor: pointer; font: .82rem var(--font-mono); }
+    label:has([data-filter='run']), [data-kind="run"] { --connection: var(--color-link); }
+    label:has([data-filter='data']), [data-kind="data"] { --connection: var(--color-accent); }
+    label:has([data-filter='http']), [data-kind="http"] { --connection: var(--color-muted); }
+    label:has([data-filter])::after { content: ''; width: 1.25rem; border-top: 2px solid var(--connection); }
+    label:has([data-filter='data'])::after { border-top-style: dashed; }
+    label:has([data-filter='http'])::after { border-top-style: dotted; }
+    input { margin: 0; accent-color: var(--connection); }
+    button { padding: .55rem .85rem; border: 1px solid var(--color-muted); border-radius: 2px; background: var(--color-card); color: var(--color-ink); cursor: pointer; font: .8rem var(--font-sans); }
+    :focus-visible { outline: 2px solid var(--color-link); outline-offset: 3px; }
+    .diagram-container { overflow-x: auto; background-color: var(--color-paper); background-image: radial-gradient(var(--color-rule-solid) .7px, transparent .8px); background-size: 16px 16px; }
+    svg { display: block; width: 100%; min-width: 900px; }
+    .node-box { fill: var(--color-card); stroke: var(--color-ink); stroke-width: 1.5; }
+    [data-role="entry"], [data-role="service"] { --node-color: var(--color-link); }
+    [data-role="broker"], [data-role="worker"] { --node-color: var(--color-accent); }
+    [data-role="store"] { --node-color: var(--color-muted); }
+    .glyph { fill: none; stroke: var(--node-color); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+    .name { fill: var(--color-ink); font: 600 16px var(--font-sans); }
+    .purpose, .edge-label { fill: var(--color-muted); font: 12px var(--font-mono); }
+    .edge-label { fill: var(--connection); paint-order: stroke; stroke: var(--color-paper); stroke-width: 4px; stroke-linejoin: round; }
+    [data-from] path { fill: none; stroke: var(--connection); stroke-width: 1.75; }
+    [data-kind="data"] path { stroke-dasharray: 7 3; }
+    [data-kind="http"] path { stroke-dasharray: 2 3; }
+    .instructions { color: var(--color-muted); font-size: .9rem; }
+    [data-status] { margin: 0; border-top: 1px solid var(--color-rule-solid); padding: .8rem 1.2rem; color: var(--color-muted); font-size: .85rem; }
+    dl { margin: 0; }
+    [data-detail] { display: grid; grid-template-columns: minmax(6rem, 1fr) 4fr; gap: 1rem; padding: .85rem 1rem; border-top: 1px solid var(--color-rule-solid); }
+    dt { font-weight: 600; }
+    dd { margin: 0; color: var(--color-muted); overflow-wrap: anywhere; }
+    @media screen {
+      [data-node][role="button"] { cursor: pointer; }
+      .is-dimmed { opacity: .3; }
+      .is-filtered { display: none; }
+      [data-node][aria-pressed="true"] .node-box { stroke: var(--node-color); stroke-width: 3; }
+      [data-node]:focus { outline: none; }
+      [data-node]:focus-visible .node-box { stroke: var(--color-ink); stroke-width: 3; stroke-dasharray: 6 3; }
+      [data-node]:focus-visible { opacity: 1; }
+      [data-detail].is-selected { background: var(--color-paper-2); box-shadow: inset 3px 0 var(--color-link); }
+    }
+    @media (max-width: 38rem) {
+      main { padding-inline: 1rem; }
+      .controls { gap: .5rem; padding: .65rem .8rem; }
+      [data-detail] { grid-template-columns: minmax(0, 1fr); gap: .2rem; padding-inline: .5rem; }
+    }
+    @media print {
+      :root { color-scheme: light; --color-paper: #f5f5f5; --color-paper-2: #ececec; --color-card: #ffffff; --color-ink: #2d3142; --color-muted: #4f5d75; --color-rule-solid: #bfc0c0; --color-accent: #bf4520; --color-link: #1d6a7a; }
+      main { padding: 0; width: 100%; }
+      [data-explore-ui], .theme-picker { display: none !important; }
+      .map, .diagram-container { overflow: visible; background: var(--color-paper); }
+      svg { min-width: 0; }
+      [data-detail] { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main data-explore-root>
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">krx-openapi-tools · architecture · interactive</p>
+        <h1>How a KRX daily-quote response becomes a validated record</h1>
+      </div>
+      <label class="theme-picker">Theme
+        <select id="map-theme">
+          <option value="light" selected>Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+    </header>
+    <p class="intro">The command-line tool and the Python library read the contracts file and validate each response. Only a response that passes validation is normalized.</p>
+    <p class="instructions" data-explore-ui hidden>Hover or focus a box to keep only the lines connected to it. Click or press Enter to pin it, and press Esc to reset.</p>
+    <div class="map">
+      <div class="controls" data-explore-ui hidden>
+        <fieldset>
+          <legend>Line type</legend>
+          <label><input type="checkbox" data-filter="run" checked> Call</label>
+          <label><input type="checkbox" data-filter="data" checked> Data</label>
+          <label><input type="checkbox" data-filter="http" checked> Transport</label>
+        </fieldset>
+        <button type="button" data-reset>Reset</button>
+      </div>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1408 384" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="kx-title kx-desc">
+        <title id="kx-title">krx-openapi-tools architecture</title>
+        <desc id="kx-desc">The public spec produces contracts.json, which validate and Fetch both read. The command-line tool runs Fetch or validate. Fetch sends one GET to the official KRX host and saves a response file. A response that passes validation is normalized and goes to consumers.</desc>
+        <defs>
+          <marker id="kx-arrow" markerWidth="7" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0,7 3,0 6" fill="context-stroke"/>
+          </marker>
+        </defs>
+        <g data-from="spec" data-to="make" data-kind="data">
+          <path d="M224 80 H314" marker-end="url(#kx-arrow)"/>
+          <text class="edge-label" x="269" y="72" text-anchor="middle">spec</text>
+        </g>
+        <g data-from="make" data-to="contracts" data-kind="data">
+          <path d="M514 80 H604" marker-end="url(#kx-arrow)"/>
+          <text class="edge-label" x="559" y="72" text-anchor="middle">generate</text>
+        </g>
+        <g data-from="contracts" data-to="validate" data-kind="data">
+          <path d="M804 80 H894" marker-end="url(#kx-arrow)"/>
+          <text class="edge-label" x="849" y="72" text-anchor="middle">rules</text>
+        </g>
+        <g data-from="validate" data-to="normalize" data-kind="run">
+          <path d="M1094 80 H1184" marker-end="url(#kx-arrow)"/>
+          <text class="edge-label" x="1139" y="72" text-anchor="middle">if valid</text>
+        </g>
+        <g data-from="normalize" data-to="out" data-kind="data">
+          <path d="M1284 112 V176" marker-end="url(#kx-arrow)"/>
+          <text class="edge-label" x="1294" y="148" text-anchor="start">records</text>
+        </g>
+        <g data-from="contracts" data-to="client" data-kind="data">
+          <path d="M704 112 V176" marker-end="url(#kx-arrow)"/>
+          <text class="edge-label" x="714" y="166" text-anchor="start">endpoint</text>
+        </g>
+        <g data-from="cli" data-to="client" data-kind="run">
+          <path d="M224 208 H604" marker-end="url(#kx-arrow)"/>
+          <text class="edge-label" x="414" y="200" text-anchor="middle">fetch</text>
+        </g>
+        <g data-from="cli" data-to="validate" data-kind="run">
+          <path d="M64 176 V140 H860 V100 H894" marker-end="url(#kx-arrow)"/>
+          <text class="edge-label" x="462" y="132" text-anchor="middle">check</text>
+        </g>
+        <g data-from="client" data-to="file" data-kind="data">
+          <path d="M804 208 H894" marker-end="url(#kx-arrow)"/>
+          <text class="edge-label" x="849" y="200" text-anchor="middle">save</text>
+        </g>
+        <g data-from="file" data-to="validate" data-kind="data">
+          <path d="M994 176 V112" marker-end="url(#kx-arrow)"/>
+          <text class="edge-label" x="1004" y="150" text-anchor="start">check</text>
+        </g>
+        <g data-from="client" data-to="krx" data-kind="http">
+          <path d="M704 240 V304" marker-end="url(#kx-arrow)"/>
+          <text class="edge-label" x="714" y="276" text-anchor="start">GET + auth key</text>
+        </g>
+        <g data-node="spec" data-role="store" aria-label="Public spec">
+          <rect class="node-box" x="24" y="48" width="200" height="64" rx="2"/>
+          <path class="glyph" transform="translate(36 60) scale(.9)" d="M3 3 H15 V17 H3 Z M6 7 H12 M6 11 H12"/>
+          <text class="name" x="64" y="76">Public spec</text>
+          <text class="purpose" x="36" y="97">KRX field definitions</text>
+        </g>
+        <g data-node="make" data-role="worker" aria-label="Contract builder">
+          <rect class="node-box" x="314" y="48" width="200" height="64" rx="2"/>
+          <path class="glyph" transform="translate(326 60) scale(.9)" d="M4 4 H16 V16 H4 Z M8 8 H12 V12 H8 Z"/>
+          <text class="name" x="354" y="76">Contract builder</text>
+          <text class="purpose" x="326" y="97">tools/make_contracts.py</text>
+        </g>
+        <g data-node="contracts" data-role="store" aria-label="Contracts">
+          <rect class="node-box" x="604" y="48" width="200" height="64" rx="2"/>
+          <path class="glyph" transform="translate(616 60) scale(.9)" d="M2 5 C2 1 18 1 18 5 S2 9 2 5 Z M2 5 V15 C2 19 18 19 18 15 V5"/>
+          <text class="name" x="644" y="76">Contracts</text>
+          <text class="purpose" x="616" y="97">contracts.json</text>
+        </g>
+        <g data-node="validate" data-role="service" aria-label="Validation">
+          <rect class="node-box" x="894" y="48" width="200" height="64" rx="2"/>
+          <path class="glyph" transform="translate(906 60) scale(.9)" d="M3 10 L8 15 L17 5"/>
+          <text class="name" x="934" y="76">Validation</text>
+          <text class="purpose" x="906" y="97">validate()</text>
+        </g>
+        <g data-node="normalize" data-role="service" aria-label="Normalize">
+          <rect class="node-box" x="1184" y="48" width="200" height="64" rx="2"/>
+          <path class="glyph" transform="translate(1196 60) scale(.9)" d="M2 4 H18 M2 10 H18 M2 16 H18"/>
+          <text class="name" x="1224" y="76">Normalize</text>
+          <text class="purpose" x="1196" y="97">to records</text>
+        </g>
+        <g data-node="out" data-role="entry" aria-label="Consumers">
+          <rect class="node-box" x="1184" y="176" width="200" height="64" rx="2"/>
+          <path class="glyph" transform="translate(1196 188) scale(.9)" d="M2 10 H16 M10 4 L16 10 L10 16"/>
+          <text class="name" x="1224" y="204">Consumers</text>
+          <text class="purpose" x="1196" y="225">notebooks, AI apps</text>
+        </g>
+        <g data-node="cli" data-role="entry" aria-label="krx-openapi">
+          <rect class="node-box" x="24" y="176" width="200" height="64" rx="2"/>
+          <path class="glyph" transform="translate(36 188) scale(.9)" d="M2 10 H16 M10 4 L16 10 L10 16"/>
+          <text class="name" x="64" y="204">krx-openapi</text>
+          <text class="purpose" x="36" y="225">command-line tool</text>
+        </g>
+        <g data-node="client" data-role="worker" aria-label="Fetch">
+          <rect class="node-box" x="604" y="176" width="200" height="64" rx="2"/>
+          <path class="glyph" transform="translate(616 188) scale(.9)" d="M11 1 L3 12 H9 L8 19 L17 8 H11 Z"/>
+          <text class="name" x="644" y="204">Fetch</text>
+          <text class="purpose" x="616" y="225">one GET request</text>
+        </g>
+        <g data-node="file" data-role="store" aria-label="Response file">
+          <rect class="node-box" x="894" y="176" width="200" height="64" rx="2"/>
+          <path class="glyph" transform="translate(906 188) scale(.9)" d="M3 3 H12 L16 7 V17 H3 Z"/>
+          <text class="name" x="934" y="204">Response file</text>
+          <text class="purpose" x="906" y="225">response.json</text>
+        </g>
+        <g data-node="krx" data-role="store" aria-label="KRX official host">
+          <rect class="node-box" x="604" y="304" width="200" height="64" rx="2"/>
+          <path class="glyph" transform="translate(616 316) scale(.9)" d="M2 5 C2 1 18 1 18 5 S2 9 2 5 Z M2 5 V15 C2 19 18 19 18 15 V5"/>
+          <text class="name" x="644" y="332">KRX official host</text>
+          <text class="purpose" x="616" y="353">OpenAPI host</text>
+        </g>
+      </svg>
+    </div>
+    <p role="status" data-status data-explore-ui hidden data-overview="Showing all line types." data-none="No line type selected.">Showing all line types.</p>
+    </div>
+    <h2>Box descriptions</h2>
+    <dl>
+      <div data-detail="spec"><dt>Public spec</dt><dd>The daily-quote service specification KRX publishes. It is the source of field names and formats.</dd></div>
+      <div data-detail="make"><dt>Contract builder</dt><dd>Reads the reviewed spec excerpts and writes contracts.json. Field kinds (date, instrument code, number) and the missing-value marker are rules this project defines.</dd></div>
+      <div data-detail="contracts"><dt>Contracts</dt><dd>A machine-readable contract: field names, transport fields, missing-value marker, source URL and review date. Validation and fetching both read this file.</dd></div>
+      <div data-detail="validate"><dt>Validation</dt><dd>Checks that the response has an OutBlock_1 array and 15 fields, and that dates, instrument codes and numbers are well formed. Produces a report of errors and warnings.</dd></div>
+      <div data-detail="normalize"><dt>Normalize</dt><dd>Runs only after validation passes. Produces exact decimal strings, ISO dates and instrument codes with leading zeros intact. A failed response raises an error instead.</dd></div>
+      <div data-detail="out"><dt>Consumers</dt><dd>Where the normalized records go: notebooks, data pipelines and AI applications.</dd></div>
+      <div data-detail="cli"><dt>krx-openapi</dt><dd>Three commands: catalog, validate and fetch. Exit status 1 means validation failed; 2 means a file, argument or transport error.</dd></div>
+      <div data-detail="client"><dt>Fetch</dt><dd>Sends one GET to the official host. It has a timeout and a 20 MiB response cap, with no retries and no date-range collection. The response is validated right away.</dd></div>
+      <div data-detail="file"><dt>Response file</dt><dd>One file holds the raw response, the validation report, the request URL, the receive time (UTC) and the contract source. An existing file is never overwritten.</dd></div>
+      <div data-detail="krx"><dt>KRX official host</dt><dd>A single fixed official host. The auth key travels only as a request header and redirects to other hosts are refused. This project has not been checked with a live key.</dd></div>
+    </dl>
+  </main>
+  <script data-diagram-explore>
+    (() => {
+      if (new URLSearchParams(location.search).get('motion') === 'static' || document.documentElement.dataset.motion === 'static') return;
+
+      for (const root of document.querySelectorAll('[data-explore-root]')) {
+        const diagram = root.querySelector('svg');
+        const nodes = [...diagram.querySelectorAll('g[data-node]')];
+        const edges = [...diagram.querySelectorAll('g[data-from][data-to][data-kind]')];
+        const filters = [...root.querySelectorAll('input[data-filter]')];
+        const details = new Map([...root.querySelectorAll('[data-detail]')].map(detail => [detail.dataset.detail, detail]));
+        const status = root.querySelector('[data-status]');
+        let pinned = null;
+        let hovered = null;
+        let focused = null;
+
+        function render() {
+          const active = pinned || hovered || focused;
+          const kindEnabled = new Map(filters.map(filter => [filter.dataset.filter, filter.checked]));
+          const neighbors = new Set([active]);
+          for (const edge of edges) {
+            const { from, to, kind } = edge.dataset;
+            const visible = kindEnabled.get(kind) !== false;
+            const connected = from === active || to === active;
+            edge.classList.toggle('is-filtered', !visible);
+            edge.classList.toggle('is-dimmed', Boolean(active) && !connected);
+            if (visible && connected) {
+              neighbors.add(from);
+              neighbors.add(to);
+            }
+          }
+          for (const node of nodes) {
+            node.classList.toggle('is-dimmed', Boolean(active) && !neighbors.has(node.dataset.node));
+            node.setAttribute('aria-pressed', String(node.dataset.node === pinned));
+          }
+          for (const [id, detail] of details) detail.classList.toggle('is-selected', id === pinned);
+          if (status) {
+            const detail = details.get(pinned);
+            const selected = nodes.find(node => node.dataset.node === pinned);
+            const names = filters.filter(filter => filter.checked).map(filter => filter.labels[0]?.textContent.trim() || filter.dataset.filter);
+            const summary = names.length === filters.length ? status.dataset.overview : names.join(' · ') || status.dataset.none;
+            const message = [selected?.getAttribute('aria-label'), detail?.querySelector('dd')?.textContent, summary].filter(Boolean).join(' · ');
+            if (status.textContent !== message) status.textContent = message;
+          }
+        }
+
+        function reset() {
+          pinned = hovered = focused = null;
+          for (const filter of filters) filter.checked = true;
+          render();
+        }
+
+        diagram.setAttribute('role', 'group');
+        for (const node of nodes) {
+          const id = node.dataset.node;
+          node.setAttribute('role', 'button');
+          node.setAttribute('tabindex', '0');
+          node.addEventListener('pointerenter', event => {
+            if (event.pointerType === 'touch') return;
+            hovered = id;
+            render();
+          });
+          node.addEventListener('pointerleave', () => {
+            hovered = null;
+            render();
+          });
+          node.addEventListener('focus', () => {
+            hovered = null;
+            focused = id;
+            render();
+          });
+          node.addEventListener('blur', () => {
+            focused = null;
+            render();
+          });
+          function pin() {
+            pinned = id;
+            render();
+          }
+          node.addEventListener('click', pin);
+          node.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              pin();
+            }
+          });
+        }
+        diagram.addEventListener('click', event => {
+          if (!event.target.closest('[data-node]')) reset();
+        });
+        root.addEventListener('keydown', event => {
+          if (event.key === 'Escape') reset();
+        });
+        root.querySelector('[data-reset]')?.addEventListener('click', reset);
+        for (const filter of filters) filter.addEventListener('change', render);
+        for (const control of root.querySelectorAll('[data-explore-ui]')) control.hidden = false;
+        render();
+      }
+    })();
+  </script>
+</body>
+</html>
